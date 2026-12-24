@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Via — v9.0 (Acesso Protegido)</title>
+  <link rel="icon" href="data:," />
+  <style id="loginCss">
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+    .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 20%,#1e3a5f 0%,#0f172a 65%)}
+    .gate-card{width:100%;max-width:410px;background:#ffffff;color:#0f172a;border-radius:14px;padding:28px 26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+    .gate-badge{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+    .gate-card h1{margin:0 0 6px;font-size:21px;color:#0f172a}
+    .gate-sub{margin:0 0 20px;font-size:13px;color:#475569;line-height:1.45}
+    .gate-lbl{display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px}
+    .gate-inp{width:100%;padding:11px 13px;font-size:15px;border:1.5px solid #cbd5e1;border-radius:9px;outline:none;transition:border-color .15s}
+    .gate-inp:focus{border-color:#0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+    .gate-btn{width:100%;margin-top:14px;padding:11px 16px;font-size:14.5px;font-weight:700;color:#fff;background:#0f766e;border:0;border-radius:9px;cursor:pointer;transition:background .15s}
+    .gate-btn:hover{background:#115e59}
+    .gate-btn:disabled{opacity:.65;cursor:wait}
+    .gate-err{margin-top:12px;padding:9px 11px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12.5px;font-weight:600;display:none}
+    .gate-foot{margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:11.5px;color:#64748b;display:flex;justify-content:space-between;align-items:center}
+    #appRoot{display:none}
+  </style>
+</head>
+<body>
+  <div class="gate" id="loginGate">
+    <form class="gate-card" id="loginForm" autocomplete="off">
+      <span class="gate-badge">v9.0 · Teste Paralelo</span>
+      <h1>Painel de Via — Acesso Protegido</h1>
+      <p class="gate-sub">Informe a senha de acesso para descriptografar localmente a interface e os dados modulares no seu navegador.</p>
+      <label class="gate-lbl" for="passInput">Senha de acesso</label>
+      <input class="gate-inp" id="passInput" type="password" placeholder="Digite a senha" required autofocus />
+      <button class="gate-btn" id="loginBtn" type="submit">Desbloquear Painel</button>
+      <div class="gate-err" id="loginErr" role="alert"></div>
+      <div class="gate-foot">
+        <span>AES-256-GCM · PBKDF2-SHA256</span>
+        <span>Descriptografia local</span>
+      </div>
+    </form>
+  </div>
+  <div id="appRoot"></div>
+
+  <script>
+  (function () {
+    const form = document.getElementById("loginForm");
+    const inp = document.getElementById("passInput");
+    const btn = document.getElementById("loginBtn");
+    const errBox = document.getElementById("loginErr");
+    const gate = document.getElementById("loginGate");
+    const root = document.getElementById("appRoot");
+    const origFetch = window.fetch.bind(window);
+    const dec = new TextDecoder();
+    const enc = new TextEncoder();
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function deriveKey(password, saltBytes, iterations) {
+      const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+    }
+
+    async function decryptBuffer(key, buf) {
+      const bytes = new Uint8Array(buf);
+      const iv = bytes.slice(0, 12);
+      const ct = bytes.slice(12);
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    }
+
+    function showErr(msg) {
+      errBox.textContent = msg;
+      errBox.style.display = "block";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.style.display = "none";
+      const password = inp.value;
+      if (!password) return;
+      if (!window.crypto || !window.crypto.subtle) {
+        showErr("Este navegador exige HTTPS ou localhost para descriptografia segura.");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Verificando senha...";
+      try {
+        const authRes = await origFetch("auth.json", { cache: "no-store" });
+        if (!authRes.ok) throw new Error("Falha ao carregar auth.json (" + authRes.status + ")");
+        const auth = await authRes.json();
+        const key = await deriveKey(password, b64ToBytes(auth.salt), auth.iterations);
+
+        try {
+          const chkPlain = await decryptBuffer(key, b64ToBytes(auth.check));
+          if (dec.decode(chkPlain) !== "PAINEL_V9_AUTH_VALID") throw new Error("invalid");
+        } catch {
+          showErr("Senha incorreta. Tente novamente.");
+          btn.disabled = false;
+          btn.textContent = "Desbloquear Painel";
+          inp.select();
+          return;
+        }
+
+        btn.textContent = "Carregando painel...";
+        inp.value = "";
+
+        window.fetch = async function (input, init) {
+          const rawUrl = typeof input === "string" ? input : (input && input.url ? input.url : "");
+          let isEncData = false;
+          let targetUrl = rawUrl;
+          try {
+            const u = new URL(rawUrl, location.href);
+            if (u.origin === location.origin && (u.pathname.includes("/data/") || u.pathname.startsWith("data/")) && u.pathname.endsWith(".json")) {
+              isEncData = true;
+              u.pathname = u.pathname + ".enc";
+              targetUrl = u.toString();
+            }
+          } catch {}
+          if (!isEncData) return origFetch(input, init);
+          const r = await origFetch(targetUrl, init);
+          if (!r.ok) return r;
+          const ab = await r.arrayBuffer();
+          const plain = await decryptBuffer(key, ab);
+          return new Response(plain, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+        };
+
+        const [cssAb, shellAb, jsAb] = await Promise.all([
+          origFetch("assets/app.css.enc").then((r) => { if (!r.ok) throw new Error("app.css.enc " + r.status); return r.arrayBuffer(); }),
+          origFetch("assets/shell.html.enc").then((r) => { if (!r.ok) throw new Error("shell.html.enc " + r.status); return r.arrayBuffer(); }),
+          origFetch("assets/app.js.enc").then((r) => { if (!r.ok) throw new Error("app.js.enc " + r.status); return r.arrayBuffer(); }),
+        ]);
+        const [cssPlain, shellPlain, jsPlain] = await Promise.all([
+          decryptBuffer(key, cssAb),
+          decryptBuffer(key, shellAb),
+          decryptBuffer(key, jsAb),
+        ]);
+
+        const st = document.createElement("style");
+        st.textContent = dec.decode(cssPlain);
+        document.head.appendChild(st);
+        const loginCss = document.getElementById("loginCss");
+        if (loginCss) loginCss.remove();
+
+        document.title = "Painel de Via MRS — v9.0 Modular";
+        gate.remove();
+        root.style.display = "block";
+        root.innerHTML = dec.decode(shellPlain);
+
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) btnLogout.addEventListener("click", () => location.reload());
+
+        const sc = document.createElement("script");
+        sc.textContent = dec.decode(jsPlain);
+        document.body.appendChild(sc);
+      } catch (err) {
+        console.error(err);
+        showErr("Erro ao abrir o painel: " + (err && err.message ? err.message : String(err)));
+        btn.disabled = false;
+        btn.textContent = "Desbloquear Painel";
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
