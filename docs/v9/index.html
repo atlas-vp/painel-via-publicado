@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel de Via — v9.0 (Acesso Protegido)</title>
+  <title>Painel de Via — v9.3 (Acesso Protegido)</title>
   <link rel="icon" href="data:," />
   <style id="loginCss">
     *,*::before,*::after{box-sizing:border-box}
@@ -27,7 +27,7 @@
 <body>
   <div class="gate" id="loginGate">
     <form class="gate-card" id="loginForm" autocomplete="off">
-      <span class="gate-badge">v9.0 · Teste Paralelo</span>
+      <span class="gate-badge">v9.3 · Teste Paralelo</span>
       <h1>Painel de Via — Acesso Protegido</h1>
       <p class="gate-sub">Informe a senha de acesso para descriptografar localmente a interface e os dados modulares no seu navegador.</p>
       <label class="gate-lbl" for="passInput">Senha de acesso</label>
@@ -152,7 +152,7 @@
         const loginCss = document.getElementById("loginCss");
         if (loginCss) loginCss.remove();
 
-        document.title = "Painel de Via MRS — v9.0 Modular";
+        document.title = "Painel de Via MRS — v9.3 Modular";
         gate.remove();
         root.style.display = "block";
         root.innerHTML = dec.decode(shellPlain);
