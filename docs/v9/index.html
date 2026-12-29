@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel de Via — v9.7 (Acesso Protegido)</title>
+  <title>Painel de Via — v9.8 (Acesso Protegido)</title>
   <link rel="icon" href="data:," />
   <style id="loginCss">
     *,*::before,*::after{box-sizing:border-box}
@@ -27,7 +27,7 @@
 <body>
   <div class="gate" id="loginGate">
     <form class="gate-card" id="loginForm" autocomplete="off">
-      <span class="gate-badge">v9.7 · Teste Paralelo</span>
+      <span class="gate-badge">v9.8 · Teste Paralelo</span>
       <h1>Painel de Via — Acesso Protegido</h1>
       <p class="gate-sub">Informe a senha de acesso para descriptografar localmente a interface e os dados modulares no seu navegador.</p>
       <label class="gate-lbl" for="passInput">Senha de acesso</label>
@@ -152,7 +152,7 @@
         const loginCss = document.getElementById("loginCss");
         if (loginCss) loginCss.remove();
 
-        document.title = "Painel de Via MRS — v9.7";
+        document.title = "Painel de Via MRS — v9.8";
         gate.remove();
         root.style.display = "block";
         root.innerHTML = dec.decode(shellPlain);
@@ -172,7 +172,12 @@
         const extraCss = document.createElement("style");
         extraCss.textContent = dec.decode(await decryptBuffer(key, await extraCssRes.arrayBuffer()));
         document.head.appendChild(extraCss);
-        for (const asset of ["assets/degradacao-motor.js.enc", "assets/degradacao-calibrada.js.enc"]) {
+        const flCssRes = await origFetch("assets/flambagem.css.enc", { cache: "no-store" });
+        if (!flCssRes.ok) throw new Error("flambagem.css.enc " + flCssRes.status);
+        const flCss = document.createElement("style");
+        flCss.textContent = dec.decode(await decryptBuffer(key, await flCssRes.arrayBuffer()));
+        document.head.appendChild(flCss);
+        for (const asset of ["assets/degradacao-motor.js.enc", "assets/degradacao-calibrada.js.enc", "assets/flambagem.js.enc"]) {
           const res = await origFetch(asset, { cache: "no-store" });
           if (!res.ok) throw new Error(asset + " " + res.status);
           const script = document.createElement("script");
