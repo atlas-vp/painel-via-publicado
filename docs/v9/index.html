@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel de Via — v9.11 (Acesso Protegido)</title>
+  <title>Painel de Via — v9.12 (Acesso Protegido)</title>
   <link rel="icon" href="data:," />
   <style id="loginCss">
     *,*::before,*::after{box-sizing:border-box}
@@ -27,7 +27,7 @@
 <body>
   <div class="gate" id="loginGate">
     <form class="gate-card" id="loginForm" autocomplete="off">
-      <span class="gate-badge">v9.11 · Teste Paralelo</span>
+      <span class="gate-badge">v9.12 · Teste Paralelo</span>
       <h1>Painel de Via — Acesso Protegido</h1>
       <p class="gate-sub">Informe a senha de acesso para descriptografar localmente a interface e os dados modulares no seu navegador.</p>
       <label class="gate-lbl" for="passInput">Senha de acesso</label>
@@ -96,7 +96,7 @@
       btn.disabled = true;
       btn.textContent = "Verificando senha...";
       try {
-        const authRes = await origFetch("auth.json?v=9.11", { cache: "no-store" });
+        const authRes = await origFetch("auth.json?v=9.12", { cache: "no-store" });
         if (!authRes.ok) throw new Error("Falha ao carregar auth.json (" + authRes.status + ")");
         const auth = await authRes.json();
         const key = await deriveKey(password, b64ToBytes(auth.salt), auth.iterations);
@@ -128,7 +128,7 @@
             }
           } catch {}
           if (!isEncData) return origFetch(input, init);
-          const r = await origFetch(targetUrl + (targetUrl.includes("?") ? "&" : "?") + "v=9.11", Object.assign({}, init || {}, { cache: "no-store" }));
+          const r = await origFetch(targetUrl + (targetUrl.includes("?") ? "&" : "?") + "v=9.12", Object.assign({}, init || {}, { cache: "no-store" }));
           if (!r.ok) return r;
           const ab = await r.arrayBuffer();
           const plain = await decryptBuffer(key, ab);
@@ -136,9 +136,9 @@
         };
 
         const [cssAb, shellAb, jsAb] = await Promise.all([
-          origFetch("assets/app.css.enc?v=9.11", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("app.css.enc " + r.status); return r.arrayBuffer(); }),
-          origFetch("assets/shell.html.enc?v=9.11", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("shell.html.enc " + r.status); return r.arrayBuffer(); }),
-          origFetch("assets/app.js.enc?v=9.11", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("app.js.enc " + r.status); return r.arrayBuffer(); }),
+          origFetch("assets/app.css.enc?v=9.12", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("app.css.enc " + r.status); return r.arrayBuffer(); }),
+          origFetch("assets/shell.html.enc?v=9.12", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("shell.html.enc " + r.status); return r.arrayBuffer(); }),
+          origFetch("assets/app.js.enc?v=9.12", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("app.js.enc " + r.status); return r.arrayBuffer(); }),
         ]);
         const [cssPlain, shellPlain, jsPlain] = await Promise.all([
           decryptBuffer(key, cssAb),
@@ -152,7 +152,7 @@
         const loginCss = document.getElementById("loginCss");
         if (loginCss) loginCss.remove();
 
-        document.title = "Painel de Via MRS — v9.11";
+        document.title = "Painel de Via MRS — v9.12";
         gate.remove();
         root.style.display = "block";
         root.innerHTML = dec.decode(shellPlain);
@@ -160,25 +160,25 @@
         const btnLogout = document.getElementById("btnLogout");
         if (btnLogout) btnLogout.addEventListener("click", () => location.reload());
 
-        const tlRes = await origFetch("assets/timeline.js.enc?v=9.11", { cache: "no-store" });
+        const tlRes = await origFetch("assets/timeline.js.enc?v=9.12", { cache: "no-store" });
         if (!tlRes.ok) throw new Error("timeline.js.enc " + tlRes.status);
         const tlPlain = await decryptBuffer(key, await tlRes.arrayBuffer());
         const tl = document.createElement("script");
         tl.textContent = dec.decode(tlPlain);
         document.body.appendChild(tl);
 
-        const extraCssRes = await origFetch("assets/degradacao-calibrada.css.enc?v=9.11", { cache: "no-store" });
+        const extraCssRes = await origFetch("assets/degradacao-calibrada.css.enc?v=9.12", { cache: "no-store" });
         if (!extraCssRes.ok) throw new Error("degradacao-calibrada.css.enc " + extraCssRes.status);
         const extraCss = document.createElement("style");
         extraCss.textContent = dec.decode(await decryptBuffer(key, await extraCssRes.arrayBuffer()));
         document.head.appendChild(extraCss);
-        const flCssRes = await origFetch("assets/flambagem.css.enc?v=9.11", { cache: "no-store" });
+        const flCssRes = await origFetch("assets/flambagem.css.enc?v=9.12", { cache: "no-store" });
         if (!flCssRes.ok) throw new Error("flambagem.css.enc " + flCssRes.status);
         const flCss = document.createElement("style");
         flCss.textContent = dec.decode(await decryptBuffer(key, await flCssRes.arrayBuffer()));
         document.head.appendChild(flCss);
-        for (const asset of ["assets/degradacao-motor.js.enc", "assets/degradacao-calibrada.js.enc", "assets/flambagem.js.enc"]) {
-          const res = await origFetch(asset + "?v=9.11", { cache: "no-store" });
+        for (const asset of ["assets/degradacao-motor.js.enc", "assets/degradacao-calibrada.js.enc", "assets/flambagem.js.enc", "assets/conf-detalhe.js.enc"]) {
+          const res = await origFetch(asset + "?v=9.12", { cache: "no-store" });
           if (!res.ok) throw new Error(asset + " " + res.status);
           const script = document.createElement("script");
           script.textContent = dec.decode(await decryptBuffer(key, await res.arrayBuffer()));
